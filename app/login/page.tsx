@@ -1,9 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+
+function RegisteredBanner() {
+  const searchParams = useSearchParams();
+  if (!searchParams.get("registered")) return null;
+  return (
+    <div className="bg-green-50 text-green-700 px-4 py-3 rounded-lg mb-4 text-sm">
+      Account created! Please sign in.
+    </div>
+  );
+}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -41,6 +51,10 @@ export default function LoginPage() {
           <h1 className="text-2xl font-bold text-gray-900">Welcome back</h1>
           <p className="text-gray-500 mt-1">Sign in to your account</p>
         </div>
+
+        <Suspense fallback={null}>
+          <RegisteredBanner />
+        </Suspense>
 
         {error && (
           <div className="bg-red-50 text-red-600 px-4 py-3 rounded-lg mb-4 text-sm">

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import StatusBadge from "@/components/StatusBadge";
+import CancelButton from "./CancelButton";
 import Link from "next/link";
 
 export default async function OrderDetailPage({
@@ -144,6 +145,9 @@ export default async function OrderDetailPage({
                 </dd>
               </div>
             </dl>
+            {role === "CUSTOMER" && order.status === "PENDING" && (
+              <CancelButton orderId={order.id} />
+            )}
           </div>
 
           {/* People */}

@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import type { OrderStatus } from "@/lib/db";
 import Navbar from "@/components/Navbar";
 import StatusBadge from "@/components/StatusBadge";
 import Link from "next/link";
@@ -11,9 +12,17 @@ export default async function DashboardPage() {
 
   const { id, role, name } = session.user;
 
-  let orders;
+  type OrderRow = {
+    id: string;
+    description: string;
+    status: OrderStatus;
+    createdAt: Date;
+    subtitle: string;
+  };
+
+  let orders: OrderRow[];
   if (role === "ADMIN") {
-    orders = await prisma.order.findMany({
+    const raw = await prisma.order.findMany({
       take: 10,
       include: {
         customer: { select: { name: true } },
@@ -21,24 +30,41 @@ export default async function DashboardPage() {
       },
       orderBy: { createdAt: "desc" },
     });
+    orders = raw.map((o) => ({
+      id: o.id,
+      description: o.description,
+      status: o.status,
+      createdAt: o.createdAt,
+      subtitle: `Customer: ${o.customer.name}${o.agent ? ` • Agent: ${o.agent.name}` : ""}`,
+    }));
   } else if (role === "AGENT") {
-    orders = await prisma.order.findMany({
+    const raw = await prisma.order.findMany({
       where: { agentId: id },
       take: 10,
-      include: {
-        customer: { select: { name: true } },
-      },
+      include: { customer: { select: { name: true } } },
       orderBy: { createdAt: "desc" },
     });
+    orders = raw.map((o) => ({
+      id: o.id,
+      description: o.description,
+      status: o.status,
+      createdAt: o.createdAt,
+      subtitle: `Customer: ${o.customer.name}`,
+    }));
   } else {
-    orders = await prisma.order.findMany({
+    const raw = await prisma.order.findMany({
       where: { customerId: id },
       take: 10,
-      include: {
-        agent: { select: { name: true } },
-      },
+      include: { agent: { select: { name: true } } },
       orderBy: { createdAt: "desc" },
     });
+    orders = raw.map((o) => ({
+      id: o.id,
+      description: o.description,
+      status: o.status,
+      createdAt: o.createdAt,
+      subtitle: o.agent ? `Agent: ${o.agent.name}` : "No agent assigned",
+    }));
   }
 
   const stats =
@@ -152,11 +178,7 @@ export default async function DashboardPage() {
                     </p>
                     <p className="text-xs text-gray-400 mt-0.5">
                       {new Date(order.createdAt).toLocaleDateString()} •{" "}
-                      {"customer" in order
-                        ? `Customer: ${(order as { customer: { name: string } }).customer.name}`
-                        : "agent" in order && (order as { agent: { name: string } | null }).agent
-                        ? `Agent: ${(order as { agent: { name: string } }).agent.name}`
-                        : "No agent assigned"}
+                      {order.subtitle}
                     </p>
                   </div>
                   <StatusBadge status={order.status} />
